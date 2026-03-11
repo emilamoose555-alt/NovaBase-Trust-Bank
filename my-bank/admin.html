@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NovaBase Admin</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+<style>
+body { font-family: 'Segoe UI', sans-serif; background:#f4f4f9; padding:40px;}
+.container { max-width:500px; margin:auto; background:#fff; padding:30px; border-radius:15px; box-shadow:0 4px 15px rgba(0,0,0,0.1);}
+h2 { text-align:center; margin-bottom:30px; color:#1b1f38;}
+input, select { width:100%; padding:12px; margin-bottom:15px; border-radius:8px; border:1px solid #ccc; }
+button { width:100%; padding:12px; background:#1b1f38; color:#fff; border:none; border-radius:8px; font-size:16px; cursor:pointer;}
+button:hover { background:#333660;}
+</style>
+</head>
+<body>
+
+<div class="container">
+<h2>NovaBase Admin</h2>
+<input type="text" id="sender" placeholder="Sender Name">
+<input type="number" id="amount" placeholder="Amount (positive=income, negative=expense)">
+<input type="text" id="desc" placeholder="Description">
+<input type="date" id="date" max="2026-03-11">
+<button onclick="addTransaction()">Add Transaction</button>
+</div>
+
+<script>
+function addTransaction(){
+let sender = document.getElementById('sender').value;
+let amount = parseFloat(document.getElementById('amount').value);
+let desc = document.getElementById('desc').value;
+let dateInput = document.getElementById('date').value;
+
+if(!sender || !amount || !desc || !dateInput){ alert("All fields required"); return; }
+
+let date = new Date(dateInput);
+if(date > new Date("2026-03-11")) date = new Date("2026-03-11");
+
+let transactions = JSON.parse(localStorage.getItem("transactions")) || [];
+transactions.push({sender, amount, desc, date: date.toISOString()});
+localStorage.setItem("transactions", JSON.stringify(transactions));
+
+alert("Transaction added successfully!");
+document.getElementById('sender').value = '';
+document.getElementById('amount').value = '';
+document.getElementById('desc').value = '';
+document.getElementById('date').value = '';
+}
+
+// Preload demo transactions only if localStorage empty
+if(!localStorage.getItem("transactions")){
+let demoTransactions = [
+{sender:"Acme Corp", amount:12000, desc:"Salary Jan 2024", date:"2024-01-05"},
+{sender:"Bank Transfer", amount:-450, desc:"Groceries", date:"2024-01-10"},
+{sender:"Freelance Client", amount:2500, desc:"Project Payment", date:"2024-01-15"},
+{sender:"Electric Co", amount:-120, desc:"Electricity Bill", date:"2024-01-20"},
+{sender:"Acme Corp", amount:12000, desc:"Salary Feb 2024", date:"2024-02-05"},
+{sender:"Bank Transfer", amount:-500, desc:"Groceries", date:"2024-02-12"},
+{sender:"Internet Co", amount:-60, desc:"Internet Bill", date:"2024-02-18"},
+{sender:"Freelance Client", amount:3000, desc:"Project Payment", date:"2024-02-22"},
+{sender:"Acme Corp", amount:12000, desc:"Salary Mar 2024", date:"2024-03-05"},
+{sender:"Bank Transfer", amount:-550, desc:"Groceries", date:"2024-03-10"},
+{sender:"Rent Co", amount:-1200, desc:"Monthly Rent", date:"2024-03-12"},
+{sender:"Freelance Client", amount:2800, desc:"Project Payment", date:"2024-03-18"},
+{sender:"Acme Corp", amount:12000, desc:"Salary Apr 2024", date:"2024-04-05"},
+{sender:"Bank Transfer", amount:-600, desc:"Groceries", date:"2024-04-10"},
+{sender:"Internet Co", amount:-60, desc:"Internet Bill", date:"2024-04-18"},
+{sender:"Freelance Client", amount:3200, desc:"Project Payment", date:"2024-04-22"},
+{sender:"Acme Corp", amount:12000, desc:"Salary May 2024", date:"2024-05-05"},
+{sender:"Bank Transfer", amount:-650, desc:"Groceries", date:"2024-05-10"},
+{sender:"Rent Co", amount:-1200, desc:"Monthly Rent", date:"2024-05-12"},
+{sender:"Freelance Client", amount:3500, desc:"Project Payment", date:"2024-05-20"},
+{sender:"Acme Corp", amount:12000, desc:"Salary Jun 2024", date:"2024-06-05"},
+{sender:"Bank Transfer", amount:-700, desc:"Groceries", date:"2024-06-10"},
+{sender:"Electric Co", amount:-130, desc:"Electricity Bill", date:"2024-06-15"},
+{sender:"Freelance Client", amount:4000, desc:"Project Payment", date:"2024-06-20"},
+{sender:"Acme Corp", amount:12000, desc:"Salary Jul 2024", date:"2024-07-05"},
+{sender:"Bank Transfer", amount:-720, desc:"Groceries", date:"2024-07-10"},
+{sender:"Rent Co", amount:-1250, desc:"Monthly Rent", date:"2024-07-12"},
+{sender:"Freelance Client", amount:4200, desc:"Project Payment", date:"2024-07-22"},
+{sender:"Acme Corp", amount:12000, desc:"Salary Aug 2024", date:"2024-08-05"},
+{sender:"Bank Transfer", amount:-750, desc:"Groceries", date:"2024-08-10"},
+{sender:"Internet Co", amount:-65, desc:"Internet Bill", date:"2024-08-18"}
+];
+localStorage.setItem("transactions", JSON.stringify(demoTransactions));
+}
+</script>
+
+</body>
+</html>
+

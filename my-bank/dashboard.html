@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NovaBase Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+<style>
+body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin:0; background:#f4f4f9;}
+.sidebar { width:220px; background:#1b1f38; color:#fff; height:100vh; position:fixed; padding:20px; box-shadow:2px 0 10px rgba(0,0,0,0.2);}
+.sidebar h2 { color:#f9a825; margin-bottom:30px; }
+.sidebar a { display:flex; align-items:center; color:#fff; text-decoration:none; padding:12px 0; font-weight:500; }
+.sidebar a i { margin-right:10px; }
+.sidebar a:hover{ background:#2c2f4a; border-radius:5px; }
+.main { margin-left:240px; padding:20px;}
+.account-card, .card { background:#fff; padding:20px; border-radius:15px; box-shadow:0 4px 15px rgba(0,0,0,0.1); margin-bottom:20px;}
+.cards { display:flex; gap:20px; flex-wrap:wrap; margin-bottom:20px;}
+.card { flex:1; text-align:center; padding:20px; transition:0.3s; cursor:default;}
+.card:hover { transform: translateY(-5px); box-shadow:0 6px 20px rgba(0,0,0,0.2); }
+.card h3 { margin-bottom:10px; color:#333; font-weight:600; }
+.card p { font-size:1.4em; margin:0; font-weight:bold; display:flex; align-items:center; justify-content:center;}
+.card p i { margin-right:8px; }
+table { width:100%; border-collapse:collapse; margin-top:10px; box-shadow:0 2px 12px rgba(0,0,0,0.1); border-radius:10px; overflow:hidden;}
+th, td { padding:14px; text-align:left; border-bottom:1px solid #ddd;}
+th { background:#1b1f38; color:#fff;}
+tr:hover { background:#f1f1f1; transition:0.2s; }
+canvas { background:#fff; padding:20px; border-radius:15px; box-shadow:0 4px 15px rgba(0,0,0,0.1); margin-bottom:20px;}
+.balance { font-size:1.7em; font-weight:bold; margin-top:10px; display:flex; align-items:center;}
+.balance i { margin-right:10px; color:#4caf50;}
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+<h2>NovaBase</h2>
+<a href="#"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+<a href="#"><i class="fas fa-exchange-alt"></i> Transactions</a>
+<a href="#"><i class="fas fa-user"></i> Profile</a>
+</div>
+
+<div class="main">
+<div class="account-card">
+<h2>Dashboard</h2>
+<h3>Username: <span id="username">SilentWealth</span></h3>
+<div class="balance"><i class="fas fa-wallet"></i> $<span id="balance">0</span></div>
+</div>
+
+<div class="cards">
+<div class="card" style="border-left:5px solid #4caf50;">
+<h3>Total Income</h3>
+<p style="color:#4caf50"><i class="fas fa-arrow-down"></i>$<span id="totalIncome">0</span></p>
+</div>
+<div class="card" style="border-left:5px solid #f44336;">
+<h3>Total Expenses</h3>
+<p style="color:#f44336"><i class="fas fa-arrow-up"></i>$<span id="totalExpenses">0</span></p>
+</div>
+<div class="card" style="border-left:5px solid #2196f3;">
+<h3>Total Transactions</h3>
+<p><i class="fas fa-list"></i><span id="totalTransactions">0</span></p>
+</div>
+</div>
+
+<h3>Balance Over Time</h3>
+<canvas id="incomeChart" height="120"></canvas>
+
+<h3>Recent Transactions</h3>
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Sender</th>
+<th>Amount</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody id="transactions"></tbody>
+</table>
+</div>
+
+<script>
+function formatMoney(num){
+return num.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+// Load transactions from localStorage
+let transactions = JSON.parse(localStorage.getItem("transactions")) || [];
+
+// Force all dates within Jan 1, 2024 → Mar 11, 2026
+const start = new Date("2024-01-01T00:00:00").getTime();
+const end = new Date("2026-03-11T23:59:59").getTime();
+transactions = transactions.map(t=>{
+let d = new Date(t.date).getTime();
+if(d < start) d = start;
+if(d > end) d = end;
+return {...t, dateObj:new Date(d)};
+});
+
+// Sort transactions by date ascending
+transactions.sort((a,b)=>a.dateObj-b.dateObj);
+
+// Compute cumulative balance
+let cumulative = [];
+let runningBalance = 0;
+transactions.forEach(t=>{
+runningBalance += t.amount;
+cumulative.push(runningBalance);
+});
+
+function updateDashboard(){
+let balance=runningBalance, income=0, expenses=0;
+transactions.forEach(t=>{
+if(t.amount>0) income+=t.amount;
+else expenses+=Math.abs(t.amount);
+});
+
+document.getElementById("balance").innerText = formatMoney(balance);
+document.getElementById("totalIncome").innerText = formatMoney(income);
+document.getElementById("totalExpenses").innerText = formatMoney(expenses);
+document.getElementById("totalTransactions").innerText = transactions.length;
+
+let tbody = document.getElementById("transactions");
+tbody.innerHTML = "";
+transactions.forEach(t=>{
+let color = t.amount>0?"green":"red";
+let sign = t.amount>0?"+":"-";
+let icon = t.amount>0 ? '<i class="fas fa-arrow-down"></i>' : '<i class="fas fa-arrow-up"></i>';
+tbody.innerHTML += `<tr>
+<td>${t.dateObj.toLocaleDateString("en-US",{year:"numeric",month:"short",day:"numeric"})}</td>
+<td>${t.sender}</td>
+<td style="color:${color}">${icon}${sign}$${formatMoney(Math.abs(t.amount))}</td>
+<td>${t.desc}</td>
+</tr>`;
+});
+
+const ctx = document.getElementById('incomeChart').getContext('2d');
+new Chart(ctx,{
+type:'line',
+data:{
+labels: transactions.map(t=>t.dateObj.toLocaleDateString()),
+datasets:[{
+label:'Cumulative Balance',
+data: cumulative,
+fill:true,
+borderColor:'#4caf50',
+backgroundColor:'rgba(76,175,80,0.2)',
+tension:0.3
+}]
+},
+options:{
+responsive:true,
+plugins:{legend:{display:false}},
+scales:{y:{beginAtZero:false}}
+}
+});
+}
+
+updateDashboard();
+</script>
+
+</body>
+</html>
